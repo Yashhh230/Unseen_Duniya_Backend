@@ -324,3 +324,13 @@ def test_role_enforced(c):
         assert v.get("/api/topics").status_code == 200
         assert v.post("/api/topics/discover", json={}).status_code == 403
         assert v.get("/api/audit").status_code == 403
+
+
+def test_progress_and_job_topic(c):
+    t = next(x for x in c.get("/api/topics").json() if x["research"])
+    assert t["research"]["claims"] == 5 and t["research"]["sources"] >= 1
+    assert t["research"]["verified"] <= t["research"]["supported"] <= t["research"]["claims"]
+    assert t["script_status"]
+    jobs = c.get("/api/jobs?limit=20").json()
+    assert any(j["topic_id"] == t["id"] and j["topic_title"] == t["title"] for j in jobs)
+    assert all(j["topic_id"] is None for j in jobs if j["kind"] == "topic.discover")

@@ -32,6 +32,8 @@ class TopicOut(BaseModel):
     dossier_id: int | None = None
     script_id: int | None = None
     storyboard_id: int | None = None
+    script_status: str | None = None  # set only once a script has at least one version
+    research: dict | None = None
 
 
 class TopicCreate(BaseModel):
@@ -55,12 +57,22 @@ class DiscoverIn(BaseModel):
     count: int = Field(default=5, ge=1, le=20)
 
 
+def research_progress(t: Topic) -> dict | None:
+    if not t.dossier:
+        return None
+    statuses = [c.status for c in t.dossier.claims]
+    return {"sources": len(t.dossier.sources), "claims": len(statuses),
+            "supported": sum(s in ("Supported", "Verified") for s in statuses), "verified": statuses.count("Verified")}
+
+
 def topic_out(t: Topic) -> TopicOut:
     return TopicOut(
         id=t.id, title=t.title, pillar=t.pillar, summary=t.summary, rationale=t.rationale, scores=t.scores,
         total_score=t.total_score, status=t.status, discovery_meta=t.discovery_meta, created_at=t.created_at,
         dossier_id=t.dossier.id if t.dossier else None, script_id=t.script.id if t.script else None,
         storyboard_id=t.script.storyboard.id if t.script and t.script.storyboard else None,
+        script_status=t.script.status if t.script and t.script.current_version else None,
+        research=research_progress(t),
     )
 
 
